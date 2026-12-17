@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "wisc-client",
+  "version": "${version}",
+  "name": "Wisc Client",
+  "description": "Wisc Client companion mod for HUD overlays, utility modules, and launcher bridge sync.",
+  "authors": ["Wisc"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.wisc.client.WiscClientMod"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "wisc-client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "minecraft": "${minecraft_range}",
+    "fabricloader": ">=${loader_min}",
+    "java": ">=17"
+  },
+  "recommends": {
+    "fabric-api": "*"
+  }
+}

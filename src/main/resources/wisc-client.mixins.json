@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.wisc.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "LightmapFullbrightMixin",
+    "FullbrightLightmapRefreshMixin",
+    "WiscZoomMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

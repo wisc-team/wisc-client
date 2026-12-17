@@ -1,0 +1,98 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'fabric-loom' version '1.19.7' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
+}
+
+def matrix = new JsonSlurper().parse(file('brackets.json'))
+def brackets = matrix.brackets
+def wanted = (project.findProperty('mcVersion') ?: matrix.default_version ?: brackets.first().compile_against).toString()
+def bracket = brackets.find { it.key == wanted } ?: brackets.find { it.compile_against == wanted }
+if (bracket == null) {
+    throw new GradleException("Unknown -PmcVersion=${wanted}. Known brackets: "
+            + brackets.collect { it.key }.join(', '))
+}
+
+def obfuscated = bracket.mappings == 'yarn'
+def loaderVersion = (bracket.loader_version ?: matrix.loader_version).toString()
+apply plugin: (obfuscated ? 'fabric-loom' : 'net.fabricmc.fabric-loom')
+
+version = "${matrix.mod_version}+mc${bracket.key}"
+group = 'com.wisc'
+
+base { archivesName = 'wisc-client' }
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${bracket.compile_against}"
+    if (obfuscated) {
+        mappings "net.fabricmc:yarn:${bracket.yarn}:v2"
+        modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${bracket.fabric_api}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${bracket.fabric_api}"
+    }
+    compileOnly "net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7"
+}
+
+java {
+    def currentMajor = JavaVersion.current().majorVersion.toInteger()
+    def minJdk = bracket.jdk as int
+    if (currentMajor < minJdk) {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(minJdk)
+        }
+    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+bracket.overlays.each { overlay ->
+    def dir = "src/main/java-overlay-${overlay}"
+    if (!file(dir).isDirectory()) {
+        throw new GradleException("Bracket ${bracket.key} requires overlay ${overlay}, but ${dir} is missing.")
+    }
+    sourceSets.main.java.srcDir dir
+    def resDir = "src/main/resources-overlay-${overlay}"
+    if (file(resDir).isDirectory()) {
+        sourceSets.main.resources.srcDir resDir
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+    it.options.encoding = 'UTF-8'
+    it.options.compilerArgs << '-Xlint:all'
+}
+
+def coreChecks = tasks.register('coreChecks', JavaExec) {
+    group = 'verification'
+    description = 'Runs dependency-free core regression checks.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.wisc.client.CoreChecks'
+}
+
+tasks.named('test').configure {
+    enabled = false
+}
+
+tasks.named('check').configure {
+    dependsOn coreChecks
+}
+
+processResources {
+    def props = [
+            version        : project.version,
+            minecraft_range: bracket.depends,
+            loader_min     : matrix.loader_min,
+    ]
+    inputs.properties props
+    filesMatching('fabric.mod.json') {
+        expand props
+    }
+}

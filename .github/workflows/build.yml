@@ -34,6 +34,9 @@ jobs:
       - name: Check pure-Java core
         run: python tools/build_client_jars.py --check-core
 
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x gradlew
+
       - name: Build canonical bracket (1.21.11)
         if: "!startsWith(github.ref, 'refs/tags/v') && github.event_name != 'workflow_dispatch'"
         run: python tools/build_client_jars.py

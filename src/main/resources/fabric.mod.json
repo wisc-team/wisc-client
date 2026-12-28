@@ -3,6 +3,7 @@
   "id": "wisc-client",
   "version": "${version}",
   "name": "Wisc Client",
+  "icon": "assets/wisc-client/icon.png",
   "description": "Wisc Client companion mod for HUD overlays, utility modules, and launcher bridge sync.",
   "authors": ["Wisc"],
   "license": "MIT",

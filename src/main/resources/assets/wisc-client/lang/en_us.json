@@ -5,5 +5,6 @@
   "key.wisc-client.toggle_hud": "Toggle Wisc HUD",
   "key.wisc-client.toggle_fullbright": "Toggle Fullbright",
   "key.wisc-client.open_settings": "Open Wisc Client settings",
-  "key.wisc-client.zoom": "Zoom"
+  "key.wisc-client.zoom": "Zoom",
+  "key.wisc-client.stopwatch": "Stopwatch: start / pause / reset"
 }

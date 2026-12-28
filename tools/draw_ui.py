@@ -1,16 +1,16 @@
-"""Rebuild the Wisc UI texture with Pillow and Outfit[wght].ttf (SIL OFL 1.1).
+"""Rebuild the Wisc UI texture with Pillow.
 
-Run from the client root with the path to the variable font as the argument.
+Run from the client root. All labels are drawn with the bundled fonts at runtime.
 Coordinates here and in GlassCanvas are logical units at 4 texels per unit.
 """
 import math
-import sys
+import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 S = 12
-mask = Image.new("L", (224 * S, 224 * S))
+mask = Image.new("L", (224 * S, 420 * S))
 draw = ImageDraw.Draw(mask)
 
 
@@ -18,19 +18,13 @@ def box(x, y, w, h):
     return (x*S, y*S, (x+w)*S-1, (y+h)*S-1)
 
 
-def label(x, y, w, h, value, size, weight, centered=False):
-    font = ImageFont.truetype(sys.argv[1], int(size*S))
-    font.set_variation_by_axes([weight])
-    assert font.getlength(value) <= w*S, value
-    # Align capitals to the same optical center, including labels with descenders.
-    middle = sum(font.getbbox("H", anchor="ls")[1::2]) / 2
-    draw.text(((x + (w/2 if centered else 0))*S, (y+h/2)*S-middle),
-              value, font=font, fill=255, anchor="ms" if centered else "ls")
-
-
 # Panel, hairline, circular thumb, and switch track.
 draw.rounded_rectangle(box(2, 2, 36, 36), 16*S, fill=255)
-draw.rounded_rectangle(box(42, 2, 36, 36), 16*S, outline=255, width=S)
+for index in range(17):
+    radius = index + 1
+    side = 2 * radius + 2
+    draw.rounded_rectangle(box(index % 5 * 42 + 2, 226 + index // 5 * 42, side, side),
+                           radius*S, outline=255, width=S)
 draw.ellipse(box(82, 2, 32, 32), fill=255)
 draw.rounded_rectangle(box(118, 2, 28, 16), 8*S, fill=255)
 # Display, pulse, crosshair, zoom, sun and close.
@@ -72,18 +66,139 @@ ox += 28
 line([(6, 6), (18, 18)], 2)
 line([(6, 18), (18, 6)], 2)
 
-label(2, 70, 94, 24, "Wisc Client", 16, 620)
-label(99, 70, 120, 24, "Could not save", 10, 520)
-for i, name in enumerate(["Wisc HUD", "FPS counter", "Coordinates", "Zoom", "Fullbright"]):
-    label(2, 96+i*20, 96, 18, name, 12, 480)
-label(102, 96, 110, 18, "HUD off", 9, 480)
-label(102, 116, 110, 18, "Right Shift", 9, 480)
-label(102, 136, 110, 18, "Hold", 9, 480)
-for i in range(95):
-    label(102+i%12*10, 154+i//12*8, 10, 8, chr(i+32), 7, 540, True)
+# Row 1 extra icons (6, 7) at y=42, and row 2 (8..12) at y=70
+def line_at(oy, points, weight=1.65):
+    path = [((ox+x)*S, (oy+y)*S) for x, y in points]
+    draw.line(path, fill=255, width=round(weight*S), joint="curve")
+    r = weight*S/2
+    for x, y in (path[0], path[-1]):
+        draw.ellipse((x-r, y-r, x+r, y+r), fill=255)
 
-texture = Image.new("RGBA", (896, 896), "white")
-texture.putalpha(mask.resize(texture.size, Image.Resampling.LANCZOS))
+def circle_at(oy, x, y, r):
+    draw.ellipse((round((ox+x-r)*S), round((oy+y-r)*S), round((ox+x+r)*S)-1, round((oy+y+r)*S)-1),
+                 outline=255, width=round(1.7*S))
+
+# 6: Compass (direction)
+ox += 28
+circle_at(42, 12, 12, 9)
+line_at(42, [(12, 6), (15, 12), (12, 18), (9, 12), (12, 6)], 1.5)
+
+# 7: Leaf / Sprout (biome)
+ox += 28
+line_at(42, [(6, 18), (18, 6)], 1.6)
+line_at(42, [(8, 16), (8, 9), (15, 6), (18, 6), (15, 13), (8, 16)], 1.55)
+
+# 8: Clock (clock)
+ox = 2
+circle_at(70, 12, 12, 9)
+line_at(70, [(12, 7), (12, 12), (16, 14)], 1.7)
+
+# 9: Speedometer (speed)
+ox += 28
+draw.arc((round((ox+3)*S), round((70+4)*S), round((ox+21)*S)-1, round((70+22)*S)-1),
+         start=150, end=30, fill=255, width=round(1.7*S))
+line_at(70, [(12, 15), (17, 9)], 1.8)
+circle_at(70, 12, 15, 1.5)
+
+# 10: Signal bars (ping)
+ox += 28
+line_at(70, [(6, 18), (6, 14)], 2.1)
+line_at(70, [(12, 18), (12, 10)], 2.1)
+line_at(70, [(18, 18), (18, 6)], 2.1)
+
+# 11: Lightning bolt (toggle_sprint)
+ox += 28
+line_at(70, [(13, 4), (7, 13), (12, 13), (11, 20), (17, 11), (12, 11), (13, 4)], 1.6)
+
+# 12: Clean search magnifying glass
+ox += 28
+circle_at(70, 10.5, 10.5, 6.5)
+line_at(70, [(15.5, 15.5), (20, 20)], 1.9)
+
+# Health, armor and food.
+ox += 28
+line_at(70, [(12, 20), (3, 11), (3, 7), (6, 4), (9, 4), (12, 7),
+             (15, 4), (18, 4), (21, 7), (21, 11), (12, 20)], 1.9)
+ox += 28
+line_at(70, [(12, 3), (20, 6), (19, 15), (12, 21), (5, 15), (4, 6), (12, 3)], 1.9)
+line_at(70, [(12, 7), (12, 16)])
+ox += 28
+circle_at(70, 15, 9, 6.5)
+line_at(70, [(10, 14), (4, 20), (3, 17)])
+line_at(70, [(4, 20), (7, 21)])
+
+# Calendar, keyboard, sprint and tool.
+ox = 2
+draw.rounded_rectangle(box(ox+3, 103, 18, 15), 3*S, outline=255, width=2*S)
+line_at(98, [(4, 10), (20, 10)])
+for x in (8, 16):
+    line_at(98, [(x, 3), (x, 7)])
+ox += 28
+draw.rounded_rectangle(box(ox+2, 103, 20, 14), 2*S, outline=255, width=2*S)
+for x in (6, 10, 14, 18):
+    line_at(98, [(x, 10), (x, 10.5)], 2)
+line_at(98, [(8, 14), (16, 14)])
+ox += 28
+for x in (4, 12):
+    line_at(98, [(x, 5), (x+7, 12), (x, 19)], 2.2)
+ox += 28
+line_at(98, [(4, 20), (17, 7)], 2.3)
+line_at(98, [(7, 4), (13, 4), (20, 11), (20, 17)], 2)
+
+# Settings sliders, back arrow and launcher mark.
+ox += 28
+for y, x in [(7, 8), (16, 16)]:
+    line_at(98, [(2, y), (x-3, y)], 2)
+    line_at(98, [(x+3, y), (22, y)], 2)
+    circle_at(98, x, y, 3)
+ox += 28
+line_at(98, [(15, 5), (8, 12), (15, 19)], 2)
+ox += 28
+mark = Image.open("src/main/resources/assets/wisc-client/icon.png").getchannel("A")
+mask.paste(mark.resize((24*S, 24*S), Image.Resampling.LANCZOS), (ox*S, 98*S))
+ox += 28
+line_at(98, [(9, 5), (16, 12), (9, 19)], 2)
+
+# HUD additions: held item, armor wear and memory use.
+ox = 2
+draw.rounded_rectangle(box(ox+5, 131, 14, 13), 2*S, outline=255, width=round(1.7*S))
+line_at(126, [(5, 8), (12, 4), (19, 8), (12, 12), (5, 8)], 1.6)
+line_at(126, [(12, 12), (12, 20)], 1.5)
+ox += 28
+line_at(126, [(12, 3), (20, 7), (19, 15), (12, 21), (5, 15), (4, 7), (12, 3)], 1.8)
+line_at(126, [(8, 12), (11, 15), (16, 9)], 1.8)
+ox += 28
+draw.rounded_rectangle(box(ox+4, 130, 16, 13), 2*S, outline=255, width=round(1.7*S))
+for x in (8, 12, 16):
+    line_at(126, [(x, 4), (x, 8)], 1.3)
+    line_at(126, [(x, 17), (x, 21)], 1.3)
+line_at(126, [(8, 13), (11, 10), (14, 14), (17, 11)], 1.5)
+
+# Grid and sort controls.
+ox += 28
+for x in (3, 13):
+    for y in (3, 13):
+        draw.rounded_rectangle(box(ox+x, 126+y, 7, 7), 2*S, outline=255, width=round(1.7*S))
+ox += 28
+line_at(126, [(3, 6), (21, 6)], 2)
+line_at(126, [(3, 12), (16, 12)], 2)
+line_at(126, [(3, 18), (11, 18)], 2)
+
+# Broad cool highlights and fine, fixed grain on top of Minecraft's background blur.
+rng = random.Random(42)
+reflection = Image.new("L", (216*4, 60*4))
+pixels = reflection.load()
+for y in range(reflection.height):
+    for x in range(reflection.width):
+        u, v = x / reflection.width, y / reflection.height
+        edge = min(1, u*16, (1-u)*16, v*14, (1-v)*14)
+        light = 0.5 * math.exp(-3*u - 4*v) + 0.23 * math.exp(-5*(1-u) - 4*(1-v))
+        pixels[x, y] = round(255 * edge * (light + rng.random()*0.12))
+
+texture = Image.new("RGBA", (896, 1680), "white")
+alpha = mask.resize(texture.size, Image.Resampling.LANCZOS)
+alpha.paste(reflection, (2*4, 160*4))
+texture.putalpha(alpha)
 target = Path("src/main/resources/assets/wisc-client/textures/ui/glass.png")
 target.parent.mkdir(parents=True, exist_ok=True)
 texture.save(target, optimize=True)

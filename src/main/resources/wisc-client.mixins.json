@@ -6,7 +6,17 @@
   "client": [
     "LightmapFullbrightMixin",
     "FullbrightLightmapRefreshMixin",
-    "WiscZoomMixin"
+    "WiscZoomMixin",
+    "WiscMouseMixin",
+    "WiscViewMixin",
+    "WiscFpsMixin",
+    "WiscEventsMixin",
+    "WiscInventoryMixin",
+    "WiscOverlayMixin",
+    "WiscChatMixin",
+    "WiscParticleMixin",
+    "WiscBossAccess",
+    "WiscMotionMixin"
   ],
   "injectors": {
     "defaultRequire": 0

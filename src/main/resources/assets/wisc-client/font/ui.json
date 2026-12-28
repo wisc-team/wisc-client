@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "wisc-client:outfit_medium.ttf",
+      "size": 11.5,
+      "oversample": 6.0,
+      "shift": [0.0, 1.5]
+    }
+  ]
+}

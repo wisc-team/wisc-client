@@ -52,6 +52,8 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// The sensor adapter uses the game's OSHI dependency, outside the standalone core.
+sourceSets.main.java.srcDir 'src/main/java-overlay-sensors'
 bracket.overlays.each { overlay ->
     def dir = "src/main/java-overlay-${overlay}"
     if (!file(dir).isDirectory()) {
@@ -85,7 +87,32 @@ tasks.named('check').configure {
     dependsOn coreChecks
 }
 
+// Reuse Minecraft's own directional sampling pass. The fullscreen primitive changed in 26.4.
+def motionResources = layout.buildDirectory.dir('generated/wiscMotion')
+def motionVertex = bracket.key == '26.4' ? 'minecraft:core/screentriangle' : 'minecraft:core/screenquad'
+def motionChains = tasks.register('motionChains') {
+    inputs.property('vertex', motionVertex)
+    outputs.dir(motionResources)
+    doLast {
+        def directory = motionResources.get().dir('assets/wisc-client/post_effect').asFile
+        directory.mkdirs()
+        ['x', 'y'].each { axis ->
+            [2, 4, 7].eachWithIndex { radius, index ->
+                def passes = ['minecraft:main', 'swap'].collect { src ->
+                    [vertex_shader: motionVertex, fragment_shader: 'minecraft:post/box_blur',
+                     inputs: [[sampler_name: 'In', target: src, bilinear: true]],
+                     output: src == 'swap' ? 'minecraft:main' : 'swap',
+                     uniforms: [BlurConfig: [[name: 'BlurDir', type: 'vec2', value: axis == 'x' ? [1.0,0.0] : [0.0,1.0]],
+                                             [name: 'Radius', type: 'float', value: radius * 1.0]]]]
+                }
+                new File(directory, "motion_${axis}${index + 1}.json").text = groovy.json.JsonOutput.toJson([targets: [swap: [:]], passes: passes])
+            }
+        }
+    }
+}
+
 processResources {
+    from(motionChains)
     def props = [
             version        : project.version,
             minecraft_range: bracket.depends,

@@ -1,6 +1,7 @@
 package com.wisc.client.config;
 
 import com.wisc.client.util.MiniJson;
+import com.wisc.client.module.ModuleRegistry;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -29,14 +30,15 @@ public final class WiscConfig {
     private final Map<String, Boolean> modules = defaultModules();
     private final Map<String, Object> document = new LinkedHashMap<>();
     private boolean writable = true;
+    public record Position(double x, double y) {}
+    private final Map<String, Position> detached = new LinkedHashMap<>();
+    private final Map<String, Object> preferences = new LinkedHashMap<>();
+    private double hudX = 0.05;
+    private double hudY = 0.04;
 
     public static Map<String, Boolean> defaultModules() {
         Map<String, Boolean> map = new LinkedHashMap<>();
-        map.put("hud", Boolean.TRUE);
-        map.put("fps_display", Boolean.TRUE);
-        map.put("coordinates", Boolean.TRUE);
-        map.put("zoom", Boolean.TRUE);
-        map.put("fullbright", Boolean.FALSE);
+        for (var mod : new ModuleRegistry().all()) map.put(mod.getId(), mod.isEnabled());
         map.put("freelook", Boolean.FALSE);
         return map;
     }
@@ -100,6 +102,20 @@ public final class WiscConfig {
                 }
             }
         }
+        preferences.putAll(copyObject(root.get("moduleSettings")));
+        if (root.get("hudPosition") instanceof Map<?, ?> position) {
+            hudX = boundedFraction(position.get("x"), hudX);
+            hudY = boundedFraction(position.get("y"), hudY);
+            if (position.get("widgets") instanceof Map<?, ?> widgets) {
+                for (String id : modules.keySet()) {
+                    if (widgets.get(id) instanceof Map<?, ?> point
+                            && point.get("x") instanceof Number && point.get("y") instanceof Number) {
+                        detached.put(id, new Position(boundedFraction(point.get("x"), hudX),
+                                boundedFraction(point.get("y"), hudY)));
+                    }
+                }
+            }
+        }
         if (root.get("bridge") instanceof Map<?, ?> bridge) {
             if (bridge.get("port") instanceof Number number) {
                 double decimal = number.doubleValue();
@@ -132,6 +148,25 @@ public final class WiscConfig {
         Map<String, Object> savedModules = copyObject(root.get("modules"));
         savedModules.putAll(modules);
         root.put("modules", savedModules);
+        root.put("moduleSettings", new LinkedHashMap<>(preferences));
+
+        Map<String, Object> savedPosition = copyObject(root.get("hudPosition"));
+        savedPosition.put("x", hudX);
+        savedPosition.put("y", hudY);
+        Map<String, Object> widgets = copyObject(savedPosition.get("widgets"));
+        for (String id : modules.keySet()) {
+            Position point = detached.get(id);
+            if (point == null) {
+                widgets.remove(id);
+            } else {
+                Map<String, Object> fields = copyObject(widgets.get(id));
+                fields.put("x", point.x());
+                fields.put("y", point.y());
+                widgets.put(id, fields);
+            }
+        }
+        savedPosition.put("widgets", widgets);
+        root.put("hudPosition", savedPosition);
 
         Map<String, Object> bridge = copyObject(root.get("bridge"));
         bridge.put("port", bridgePort);
@@ -205,6 +240,55 @@ public final class WiscConfig {
         return new LinkedHashMap<>(modules);
     }
 
+    public double getHudX() {
+        return hudX;
+    }
+
+    public double getHudY() {
+        return hudY;
+    }
+
+    public void setHudPosition(double x, double y) {
+        hudX = clamp(x, 0.0, 1.0, hudX);
+        hudY = clamp(y, 0.0, 1.0, hudY);
+    }
+
+    public int option(String module, String key, int choices) {
+        if (preferences.get(module) instanceof Map<?, ?> settings && settings.get(key) instanceof Number n) {
+            int value = n.intValue();
+            if (value >= 0 && value < choices && n.doubleValue() == value) return value;
+        }
+        // Preserve explicit clear/legacy colors, including a saved zero.
+        if (choices > 1 && (key.equals("background") || key.equals("scale") || key.equals("color") && choices == 8)) return 1;
+        return 0;
+    }
+
+    public void setOption(String module, String key, int index) {
+        var settings = copyObject(preferences.get(module));
+        settings.put(key, index);
+        preferences.put(module, settings);
+    }
+
+    public double zoomFactor() {
+        return switch (option("zoom", "factor", 5)) {
+            case 1 -> 2;
+            case 2 -> 4;
+            case 3 -> 6;
+            case 4 -> 8;
+            default -> 3;
+        };
+    }
+
+    public Position widgetPosition(String id) {
+        return detached.get(id);
+    }
+
+    public void placeWidget(String id, Position point) {
+        if (point == null) detached.remove(id);
+        else if (modules.containsKey(id)) detached.put(id, new Position(
+                clamp(point.x(), 0, 1, hudX), clamp(point.y(), 0, 1, hudY)));
+    }
+
     public String getThemeName() {
         Object theme = document.get("theme");
         if (theme instanceof Map<?, ?> values) {
@@ -250,7 +334,7 @@ public final class WiscConfig {
 
     public double getGlassOpacity() {
         Object value = themeAppearanceValue("glassOpacity");
-        return value instanceof Number number ? clamp(number.doubleValue(), 0.25, 1.0, 0.9) : 0.9;
+        return value instanceof Number number ? clamp(number.doubleValue(), 0.25, 1.0, 0.62) : 0.62;
     }
 
     public double getCornerScale() {
@@ -292,6 +376,12 @@ public final class WiscConfig {
             return null;
         }
         return (int) integer;
+    }
+
+    private static double boundedFraction(Object value, double fallback) {
+        return value instanceof Number number
+                ? clamp(number.doubleValue(), 0.0, 1.0, fallback)
+                : fallback;
     }
 
     private static String decodeUtf8(byte[] bytes) throws CharacterCodingException {

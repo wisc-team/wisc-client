@@ -10,9 +10,31 @@ The Fabric companion mod for [Wisc Launcher](https://github.com/wisc-team). Most
 | Wisc HUD | `hud` | On | `Right Shift` |
 | FPS Counter | `fps_display` | On | In-game menu |
 | Coordinates | `coordinates` | On | In-game menu |
+| Direction | `direction` | Off | In-game menu |
+| Biome | `biome` | Off | In-game menu |
+| Game Clock | `clock` | Off | In-game menu |
+| Speed | `speed` | Off | In-game menu |
+| Ping | `ping` | Off | In-game menu |
+| Health | `health` | Off | In-game menu |
+| Armor | `armor` | Off | In-game menu |
+| Food | `food` | Off | In-game menu |
+| Day Counter | `day_counter` | Off | In-game menu |
+| Keystrokes | `keystrokes` | Off | In-game menu |
+| Sprint status | `sprint_status` | Off | In-game menu |
+| Durability | `durability` | Off | In-game menu |
+| Held item | `held_item` | Off | In-game menu |
+| Armor wear | `armor_wear` | Off | In-game menu |
+| Memory use | `memory` | Off | In-game menu |
+| Toggle Sprint | `toggle_sprint` | Off | In-game menu |
 | Zoom | `zoom` | On | Hold `C` |
 | Fullbright | `fullbright` | Off | `B` |
 | Freelook | `freelook` | Planned | — |
+
+With Fabric API installed, press **Right Control** or choose **Wisc Menu** in the pause menu. Type to search the 87 cards and press **Enter** to open the first result. Select **Active** to see enabled mods. Click a card's name or icon for settings, use the switch to toggle it, or right-click to pin it at the top of **Default** order.
+
+The [additional widgets and utilities](docs/README.md#additional-widgets-and-utilities) start off. Try **Potions**, **CPS**, **Player model**, **Item search** (Ctrl+F in a container), **Gear warning** and **Dynamic FPS**. Zoom also offers wheel adjustment and cinema bars.
+
+HUD widgets start with white text on translucent black. Open **Wisc HUD → Wisc badge** to show the optional name and rabbit. In **Edit HUD**, select a widget, drag to move it and use its corner handle or the wheel to resize it from 75% to 200%. **Style** opens the widget's icon, meter and appearance settings. See [the editor guide](docs/README.md#edit-hud) for shortcuts and layout controls.
 
 See [docs/README.md](docs/README.md) for configuration schema, launcher theme integration, and bridge details.
 

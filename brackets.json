@@ -5,7 +5,7 @@
     "and a separately compiled Mojang-mapped JAR for 26.4.x."
   ],
   "default_version": "1.21.11",
-  "mod_version": "0.2.0",
+  "mod_version": "0.2.1",
   "loader_version": "0.16.10",
   "loader_min": "0.15.0",
   "jar_name": "wisc-client-{version}+mc{key}.jar",

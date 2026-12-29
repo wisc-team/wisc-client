@@ -75,8 +75,7 @@ public final class WiscHudOverlay {
                 CATEGORY
         ));
 
-        var timerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wisc-client.stopwatch",
-                InputConstants.Type.KEYBOARD, -1, CATEGORY));
+        var timerKey = KeyMappingHelper.registerKeyMapping(new StopwatchKeyMapping(CATEGORY));
         HudReadout hud = new HudReadout(modules, config);
         hud.widgets.hardware.bind(new HardwareSensors(() -> new oshi.ffm.SystemInfo().getHardware()));
         hud.tweaks.install();
